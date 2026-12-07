@@ -1,6 +1,5 @@
 gtp-benchmarks
 ===
-[![Build Status](https://travis-ci.org/bennn/gtp-benchmarks.svg)](https://travis-ci.org/bennn/gtp-benchmarks)
 [![Scribble](https://img.shields.io/badge/Docs-Scribble-blue.svg)](http://docs.racket-lang.org/gtp-benchmarks/index.html)
 
 Gradual Typing Performance benchmark programs.
@@ -14,12 +13,14 @@ Overview
 ---
 
 The benchmarks are in the `benchmarks/` folder.
-Each benchmark is made of 2-4 folders:
+Most benchmarks are made of the following folders:
 
 - `untyped/` a Racket version of the benchmark (the untyped configuration)
 - `typed/` a Typed Racket version of the benchmark (the typed configuration)
 - (optional) `both/` extra Racket / Typed Racket files
 - (optional) `base/` extra libraries or data files
+- (optional) `original-definectc/` and `original-providectc/` untyped versions
+  of the benchmark annotated with configurable contracts (see `ctcs/`)
 
 
 To Run
@@ -43,9 +44,10 @@ The correct way:
 
 The semi-automatic way:
 
-- Run `racket make-lattice.rkt <PATH-TO-BENCHMARK>`, this creates a directory
-  with all typed/untyped configurations of the benchmark.
-- Go to one of the new directories, run `main.rkt`
+- Run `racket utilities/make-configurations.rkt <PATH-TO-BENCHMARK>`, this
+  creates a directory `<BENCHMARK>-configurations/` (in the current directory)
+  with all `2^N` typed/untyped configurations of the benchmark.
+- Go to one of the new `configuration<BITS>/` directories, run `main.rkt`
 
 
 Guidelines
@@ -79,5 +81,5 @@ Original development: <https://github.com/nuprl/gradual-typing-performance>
 Subsets / earlier-versions of these benchmarks have appeared in:
 
 - [_Is Sound Gradual Typing Dead?_](https://dl.acm.org/citation.cfm?id=2837630). Asumu Takikawa, Daniel Feltey, Ben Greenman, Max S. New, Jan Vitek, and Matthias Felleisen. POPL 2016.
-- _How to Evaluate the Performance of Gradual Type Systems_. Ben Greenman, Asumu Takikawa, Max S. New, Daniel Feltey, Robert Bruce Findler, Jan Vitek, and Matthias Felleisen. Submitted for publication.
+- [_How to Evaluate the Performance of Gradual Type Systems_](https://doi.org/10.1017/S0956796818000217). Ben Greenman, Asumu Takikawa, Max S. New, Daniel Feltey, Robert Bruce Findler, Jan Vitek, and Matthias Felleisen. JFP 2019.
 - [_Sound Gradual Typing: Only Mostly Dead_](https://dl.acm.org/citation.cfm?id=3133878). Spenser Bauman, Carl Friedrich Bolz-Tereick, Jeremy Siek, and Sam Tobin-Hochstadt. OOPSLA 2017.
