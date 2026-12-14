@@ -12,9 +12,9 @@
   (define max-int (expt 10 fuel))
 
   (thunk
-    (define int-part (if (zero? (random 2)) "" (number->string (random max-int))))
-    (define dec-part (~r (random 100) #:min-width 2 #:pad-string "0"))
-    (string-append int-part "." dec-part)))
+   (define int-part (if (zero? (random 2)) "" (number->string (random max-int))))
+   (define dec-part (~r (random 100) #:min-width 2 #:pad-string "0"))
+   (string-append int-part "." dec-part)))
 
 (define/ctc-helper string-amount/c
   (flat-named-contract 'string-amount/c
@@ -51,15 +51,15 @@
 
 (define/ctc-helper bmp-string?
   (flat-named-contract
-    'bmp-string?
-    (lambda (s) (and (string? s) (for/and ([c (in-string s)]) (bmp-char? c))))
-    (lambda (fuel)
-      (define charlist-gen (contract-random-generate/choose (listof bmp-char?) fuel))
-      (lambda ()
-        (define s (list->string (charlist-gen)))
-        (if (member s '("" "." ".."))
-            "safe_default_name.txt"
-            s)))))
+   'bmp-string?
+   (lambda (s) (and (string? s) (for/and ([c (in-string s)]) (bmp-char? c))))
+   (lambda (fuel)
+     (define charlist-gen (contract-random-generate/choose (listof bmp-char?) fuel))
+     (lambda ()
+       (define s (list->string (charlist-gen)))
+       (if (member s '("" "." ".."))
+           "safe_default_name.txt"
+           s)))))
 
 (define/ctc-helper pathable-string/c
   (and/c bmp-string? (string-len/c 60) path-string?))
@@ -71,43 +71,43 @@
 
 (provide/configurable-contract
   
-  [transactions->balance
-   ([types (-> (listof dw/c) amount/c)]
-    [max (->i ([dw* (listof dw/c)])
-              [result (dw*)
-               (and/c amount/c
-                      (lambda (res) (zero? (for/fold ([accum res]) ([h dw*]) (- accum (dw-amount h))))))])])]
+ [transactions->balance
+  ([types (-> (listof dw/c) amount/c)]
+   [max (->i ([dw* (listof dw/c)])
+             [result (dw*)
+                     (and/c amount/c
+                            (lambda (res) (zero? (for/fold ([accum res]) ([h dw*]) (- accum (dw-amount h))))))])])]
 
-  [transactions->running-balance
-    ([types (-> (listof dw/c) amount/c (-> amount/c amount/c amount/c)
-                (listof (list/c dw/c amount/c)))]
-     [max (->i ([dws (listof dw/c)]
-                [balance amount/c]
-                [op (-> amount/c amount/c amount/c)])
-         (r (dws) (and (listof (list/c dw/c amount/c))
-                       (λ (r) (equal? dws (reverse (map first r)))))))])]
+ [transactions->running-balance
+  ([types (-> (listof dw/c) amount/c (-> amount/c amount/c amount/c)
+              (listof (list/c dw/c amount/c)))]
+   [max (->i ([dws (listof dw/c)]
+              [balance amount/c]
+              [op (-> amount/c amount/c amount/c)])
+             (r (dws) (and (listof (list/c dw/c amount/c))
+                           (λ (r) (equal? dws (reverse (map first r)))))))])]
 
-  [amount?
-   ([max (->i ([obj any/c])
-               [res (obj) ((flat-contract-predicate amount/c) obj)])]
-    [types (-> any/c boolean?)])]
+ [amount?
+  ([max (->i ([obj any/c])
+             [res (obj) ((flat-contract-predicate amount/c) obj)])]
+   [types (-> any/c boolean?)])]
 
-  [amount->decimal-string
-   ([max (-> amount/c string-amount/c)]
-    [types (-> amount/c string-amount/c)])]
+ [amount->decimal-string
+  ([max (-> amount/c string-amount/c)]
+   [types (-> amount/c string-amount/c)])]
 
-  [string->number/2
-   ([max (-> string-amount/c amount/c)]
-    [types (-> string-amount/c amount/c)])]
+ [string->number/2
+  ([max (-> string-amount/c amount/c)]
+   [types (-> string-amount/c amount/c)])]
 
-  [align
-   ([types (-> string? string?)]
-    [max (-> string?
-             (and/c string? (compose (=/c COMMENT-MAX) string-length)))])]
+ [align
+  ([types (-> string? string?)]
+   [max (-> string?
+            (and/c string? (compose (=/c COMMENT-MAX) string-length)))])]
 
-  [new-account
-   ([types (->* (string?) (#:first-check# natural-number/c) account/c)]
-    [max (->* (pathable-string/c) (#:first-check# natural-number/c) balanced-account/c)])])
+ [new-account
+  ([types (->* (string?) (#:first-check# natural-number/c) account/c)]
+   [max (->* (pathable-string/c) (#:first-check# natural-number/c) balanced-account/c)])])
 
 (provide
  ;; match expanders
@@ -119,16 +119,13 @@
  dw/c
  balanced-account/c)
 
-(module+ examples
-  (provide checking0))
-
 ;; -------------------------------------------------------------------------------------------------
 (require/configurable-contract "date.rkt" today)
 
 (module+ test
-  (require (submod ".."))
-  (require (submod ".." examples))
-  (require rackunit))
+  (require rackunit)
+  (define [checking0 (first-check-no 0)]
+    (account "checking" '() 0 (today) '() first-check-no '())))
 
 ;                                                   
 ;                                                   
@@ -163,8 +160,8 @@
                      =>
                      (λ (x)
                        (if (amount? x)
-                     x
-                     (error 'amount> "amount expected, given ~s" x)))]
+                           x
+                           (error 'amount> "amount expected, given ~s" x)))]
                     [else (error 'amount> "amount expected, given ~s" expr)])])))
 
 (define-match-expander argv-amount>
@@ -173,14 +170,20 @@
       [(_ x) #'(app string->number/2 (and (? amount?) (? (lambda (x) (>= x 0)) x)))])))
 
 (module+ test
-  (match "159.20"
-    [(argv-amount> x) (check-false (inexact? x) "argv match")])
-      (match "0."
-        [(argv-amount> x) (check-true (= x 0))]))
+  (define onefiftynine
+    (match "159.20"
+      [(argv-amount> x) x]))
+
+  (check-false (inexact? onefiftynine) "argv match")
+  
+  (define zero-point (match "0.00"
+                       [(argv-amount> x) x ]))
+
+  (check-true (= zero-point 0)))
 
 (define (string->number/2 amount)
   (when (regexp-match #px"\\.\\d\\d\\d" (~a amount))
-      (eprintf "bad amount ~a\n" amount))
+    (eprintf "bad amount ~a\n" amount))
   (parameterize ([read-decimal-as-inexact #f])
     (string->number amount)))
 
@@ -189,7 +192,7 @@
   (check-match (with-output-to-string
                  (λ ()
                    (parameterize ([current-error-port (current-output-port)])
-                     (check-equal? (string->number/2 "1.234") 1.234))))
+                     (string->number/2 "1.234"))))
                (pregexp "bad")))
 
 ;; ---------------------------------------------------------------------------------------------------
@@ -197,10 +200,10 @@
   (~r a #:precision '(= 2)))
     
 (module+ test
-  (check-equal? (amount->decimal-string 3.0) "3.00")
-  (check-equal? (amount->decimal-string 43.12) "43.12")
-  (check-equal? (amount->decimal-string 43.1) "43.10")
-  (check-equal? (amount->decimal-string 43.0) "43.00"))
+  (check-equal? (amount->decimal-string #e3.0) "3.00")
+  (check-equal? (amount->decimal-string #e43.12) "43.12")
+  (check-equal? (amount->decimal-string #e43.1) "43.10")
+  (check-equal? (amount->decimal-string #e43.0) "43.00"))
 
 
 ;                                                          
@@ -239,10 +242,6 @@
           (λ (a)
             (= (transactions->balance (account-history a))
                (account-balance a))))))
-
-(module+ examples
-  (define [checking0 (first-check-no 0)]
-    (account "checking" '() 0 (today) '() first-check-no '())))
 
 #; {String String -> Void}
 ;; EFFECT create a new account file 

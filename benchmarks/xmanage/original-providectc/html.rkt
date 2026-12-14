@@ -7,35 +7,36 @@
 ;; turn an account into an HTML page
 
 (define/ctc-helper attribute? (list/c symbol? string?))
-(define/ctc-helper sa? (list/c (listof attribute?) string?))
 
 (define/ctc-helper my-xexpr/c
   (flat-named-contract
-    'my-xexpr/c
-    (flat-rec-contract
-     my-xexpr
-     (or/c string?
-           symbol?
-           (cons/c symbol? (listof my-xexpr))
-           (cons/c symbol?
-                   (cons/c (listof attribute?)
-                           (listof my-xexpr)))))
-    (lambda (fuel)
-      (define (random-sym)
-        (get-random-element '(tr th td html head table img left align bgcolor)))
-      (define (random-str)
-        (get-random-element '("text" "pink" "left" "background-color:lightblue" "title")))
+   'my-xexpr/c
+   (flat-rec-contract
+    my-xexpr
+    (or/c string?
+          symbol?
+          (cons/c symbol? (listof my-xexpr))
+          (cons/c symbol?
+                  (cons/c (listof attribute?)
+                          (listof my-xexpr)))))
+   (lambda (fuel)
+     (define (random-sym)
+       (get-random-element '(tr th td html head table img left align bgcolor)))
+     (define (random-str)
+       (get-random-element '("text" "pink" "left" "background-color:lightblue" "title")))
 
-      (define (generate f)
-        (if (<= f 0)
-            (if (zero? (random 2)) (random-str) (random-sym))
-            (case (random 4)
-              [(0) (random-str)]
-              [(1) (random-sym)]
-              [(2) (cons (random-sym) (build-list (random 3) (lambda (_) (generate (sub1 f)))))]
-              [(3) (cons (random-sym) (cons `((,(random-sym) ,(random-str))) (build-list (random 2) (lambda (_) (generate (sub1 f))))))])))
-      (lambda ()
-        (generate fuel)))))
+     (define (generate f)
+       (if (<= f 0)
+           (if (zero? (random 2)) (random-str) (random-sym))
+           (case (random 4)
+             [(0) (random-str)]
+             [(1) (random-sym)]
+             [(2) (cons (random-sym) (build-list (random 3) (lambda (_) (generate (sub1 f)))))]
+             [(3) (cons (random-sym) (cons `((,(random-sym) ,(random-str))) (build-list (random 2) (lambda (_) (generate (sub1 f))))))])))
+     (lambda ()
+       (generate fuel)))))
+
+(define/ctc-helper sa? (list/c (listof attribute?) (or/c string? my-xexpr/c)))
 
 (define/ctc-helper (html-element/c name)
   (and/c (cons/c name list?) my-xexpr/c))
@@ -54,76 +55,74 @@
 (define/ctc-helper purpose-to-html-ctc-reset!? (third purpose-to-html-args/c*))
 
 (provide/configurable-contract
-  [account-to-html
-    ([types (-> account/c my-xexpr/c)]
-     [max   (-> account/c my-xexpr/c)])]
+ [account-to-html
+  ([types (-> account/c my-xexpr/c)]
+   [max   (-> account/c my-xexpr/c)])]
 
-  [assemble-page
-    ([types (-> string? string? string? (listof tr?) (listof tr?) my-xexpr/c)]
-     [max   (-> string? string? string? (listof tr?) (listof tr?) my-xexpr/c)])]
+ [assemble-page
+  ([types (-> string? string? string? (listof tr?) (listof tr?) my-xexpr/c)]
+   [max   (-> string? string? string? (listof tr?) (listof tr?) my-xexpr/c)])]
 
-  [assemble-separators
-    ([types (-> string? string? (list/c tr? tr?))]
-     [max   (-> string? string? (list/c tr? tr?))])]
+ [assemble-separators
+  ([types (-> string? string? (list/c tr? tr?))]
+   [max   (-> string? string? (list/c tr? tr?))])]
 
-  [headers
-    ([types (-> tr?)]
-     [max   (-> tr?)])]
+ [headers
+  ([types (-> tr?)]
+   [max   (-> tr?)])]
 
-  [2-aligned-cells
-    ([types (-> string? string? (list/c th? th? th?))]
-     [max   (-> string? string? (list/c th? th? th?))])]
+ [2-aligned-cells
+  ([types (-> string? string? (list/c th? th? th?))]
+   [max   (-> string? string? (list/c th? th? th?))])]
 
-  [transactions-to-html
-    ([types (-> (listof (list/c dw/c amount/c)) (listof tr?))]
-     [max   (-> (listof (list/c dw/c amount/c)) (listof tr?))])]
+ [transactions-to-html
+  ([types (-> (listof (list/c dw/c amount/c)) (listof tr?))]
+   [max   (-> (listof (list/c dw/c amount/c)) (listof tr?))])]
 
-  [auto-or-check-to-html
-    ([types (-> (or/c #f (list/c string? string?)) amount/c list?)]
-     [max   (-> (or/c #f (list/c string? string?)) amount/c (list/c (cons/c attribute? list?) string?))])]
+ [auto-or-check-to-html
+  ([types (-> (or/c #f (list/c string? string?)) amount/c list?)]
+   [max   (-> (or/c #f (list/c string? string?)) amount/c (list/c (cons/c attribute? list?) string?))])]
 
-  [purpose-to-html
-    ([types (-> (or/c #f (list/c string? string?)) string? string?)]
-     [max   (->i ([check?  purpose-to-html-check?-ctc]
-                  [comment purpose-to-html-comment-ctc])
-                 [_ string?]
-                 #:post () (and (purpose-to-html-ctc-reset!?)))])]
+ [purpose-to-html
+  ([types (-> (or/c #f (list/c string? string?)) string? string?)]
+   [max   (->i ([check?  purpose-to-html-check?-ctc]
+                [comment purpose-to-html-comment-ctc])
+               [_ string?]
+               #:post () (and (purpose-to-html-ctc-reset!?)))])]
 
-  [html-row
-    ([types (-> (listof attribute?) symbol? #:date sa? #:purpose sa? #:withdrawal sa? #:deposit sa? #:total sa? #:yes sa? #:check sa? tr?)]
-     [max   (-> (listof attribute?) symbol? #:date sa? #:purpose sa? #:withdrawal sa? #:deposit sa? #:total sa? #:yes sa? #:check sa? tr?)])]
+ [html-row
+  ([types (-> (listof attribute?) symbol? #:date sa? #:purpose sa? #:withdrawal sa? #:deposit sa? #:total sa? #:yes sa? #:check sa? tr?)]
+   [max   (-> (listof attribute?) symbol? #:date sa? #:purpose sa? #:withdrawal sa? #:deposit sa? #:total sa? #:yes sa? #:check sa? tr?)])]
 
-  [date-to-html
-    ([types (-> my-date/c string?)]
-     [max   (-> my-date/c string?)])]
+ [date-to-html
+  ([types (-> my-date/c string?)]
+   [max   (-> my-date/c string?)])]
 
-  [check-mark
-    ([types (list/c 'img (listof (list/c symbol? string?)))]
-     [max   (list/c 'img (listof (list/c symbol? string?)))])]
+ [check-mark
+  ([types (list/c 'img (listof (list/c symbol? string?)))]
+   [max   (list/c 'img (listof (list/c symbol? string?)))])]
 
-  [make-td
-    ([types (-> (or/c 'left 'center 'right) (->* (any/c) (any/c) list?))]
-     [max   (-> (or/c 'left 'center 'right) (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?)))])]
+ [make-td
+  ([types (-> (or/c 'left 'center 'right) (->* (any/c) (any/c) list?))]
+   [max   (-> (or/c 'left 'center 'right) (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?)))])]
 
-  [td-left
-    ([types (->* (any/c) (any/c) list?)]
-     [max   (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?))])]
+ [td-left
+  ([types (->* (any/c) (any/c) list?)]
+   [max   (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?))])]
 
-  [td-center
-    ([types (->* (any/c) (any/c) list?)]
-     [max   (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?))])]
+ [td-center
+  ([types (->* (any/c) (any/c) list?)]
+   [max   (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?))])]
 
-  [td-right
-    ([types (->* (any/c) (any/c) list?)]
-     [max   (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?))])])
+ [td-right
+  ([types (->* (any/c) (any/c) list?)]
+   [max   (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?))])])
 
 ;; ---------------------------------------------------------------------------------------------------
 (require "date.rkt")
 (require "data.rkt")
 
 (module+ test
-  (require (submod ".."))
-  (require (submod "file-io.rkt" examples))
   (require rackunit))
 
 ;                                            
@@ -324,6 +323,11 @@
                      ((border "0") (cellpadding "0") (cellspacing "0"))
                      ,(headers)
                      ,@(assemble-separators "date" "b"))))))
+
+  (define [checking0 (first-check-no 0)]
+    (account "checking" '() 0 (today) '() first-check-no '()))
+
+  (define checking     [checking0])
   
   (check-equal? (account-to-html checking)
                 `(html

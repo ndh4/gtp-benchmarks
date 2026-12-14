@@ -377,14 +377,11 @@
          (for/list ([i (in-range (+ min-len (random 10)))])
            (char-gen)))))))
 
-(struct arrow*-with-exercise-ctc (plain-arrow* args rest res)
+(struct arrow*-with-exercise-ctc (plain-arrow* args opt-kws rest res)
   #:property prop:chaperone-contract
   (build-chaperone-contract-property
    #:name (λ (_) 'arrow*-with-exercise)
-
-   #:first-order
-   (λ (c) (contract-first-order (arrow*-with-exercise-ctc-plain-arrow* c)))
-
+   #:first-order (λ (c) (contract-first-order (arrow*-with-exercise-ctc-plain-arrow* c)))
    #:late-neg-projection
    (λ (c)
      (define plain-proj (contract-late-neg-projection (arrow*-with-exercise-ctc-plain-arrow* c)))
@@ -395,31 +392,59 @@
                               #f
                               impersonator-prop:contracted c
                               impersonator-prop:blame (blame-add-missing-party blame neg-party)))))
-
    #:exercise
    (λ (c)
-     (match-define (arrow*-with-exercise-ctc _ args-ctc rest-ctc res-ctc) c)
+     (match-define (arrow*-with-exercise-ctc _ args-ctc opt-kws-ctc rest-ctc res-ctc) c)
      (define env (contract-random-generate-get-current-environment))
      (λ (fuel)
-       (define arg-gens (for/list ([ctc (in-list args-ctc)])
-                          (contract-random-generate/choose ctc fuel)))
+       (define arg-gens
+         (for/list ([ctc (in-list args-ctc)])
+           (contract-random-generate/choose ctc fuel)))
+       (define kw-gens
+         (for/list ([kw+ctc (in-list opt-kws-ctc)])
+           (cons (car kw+ctc)
+                 (contract-random-generate/choose (cdr kw+ctc) fuel))))
        (define rest-gen (contract-random-generate/choose rest-ctc fuel))
-       (if (and rest-gen (andmap values arg-gens))
-           (values (λ (f)
-                     (define args (for/list ([g (in-list arg-gens)]) (g)))
-                     (define res (apply apply f (append args (list (rest-gen)))))
-                     (contract-random-generate-stash env res-ctc res))
-                   (list res-ctc))
+       (if (and rest-gen
+                (andmap values arg-gens)
+                (andmap cdr kw-gens))
+           (values
+            (λ (f)
+              (define args (for/list ([g (in-list arg-gens)]) (g)))
+              ;; Randomly include each optional keyword argument (50% chance)
+              (define chosen-kws
+                (for/list ([kw+gen (in-list kw-gens)]
+                           #:when (zero? (random 2)))
+                  (cons (car kw+gen) ((cdr kw+gen)))))
+              (define kws (map car chosen-kws))
+              (define kw-vals (map cdr chosen-kws))
+              (define res
+                (keyword-apply f kws kw-vals (append args (rest-gen))))
+              (contract-random-generate-stash env res-ctc res))
+            (list res-ctc))
            (values void '()))))))
 
-(define (arrow*-with-exercise arg-ctc* rest-ctc result-ctc)
+(define (arrow*-with-exercise arg-ctc*
+                              rest-ctc
+                              result-ctc
+                              #:optional-kws [opt-kw-ctc* '()])
   (define (coerce c) (coerce-contract 'arrow*-with-exercise c))
   (define c-args (map coerce arg-ctc*))
+  ;; Sort by keyword<? as required by dynamic->* and keyword-apply
+  (define sorted-opt-kws
+    (sort (for/list ([kw+c (in-list opt-kw-ctc*)])
+            (cons (car kw+c) (coerce (cdr kw+c))))
+          keyword<?
+          #:key car))
   (define c-rest (coerce rest-ctc))
-  (define c-res  (coerce result-ctc))
-
+  (define c-res (coerce result-ctc))
   (arrow*-with-exercise-ctc
    (dynamic->* #:mandatory-domain-contracts c-args
+               #:optional-keywords (map car sorted-opt-kws)
+               #:optional-keyword-contracts (map cdr sorted-opt-kws)
                #:rest-contract c-rest
                #:range-contracts (list c-res))
-   c-args c-rest c-res))
+   c-args
+   sorted-opt-kws
+   c-rest
+   c-res))

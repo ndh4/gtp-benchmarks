@@ -13,66 +13,69 @@
 
 (define/ctc-helper exit/c
   (contract-with-generator
-    (-> natural-number/c none/c)
-    (λ (fuel)
-      (get-random-element
-        (list (λ (x) (control k x)))))))
+   (-> natural-number/c none/c)
+   (λ (fuel)
+     (get-random-element
+      (list (λ (x) (control k x)))))))
 
 (provide
  (rename-out [to-html to-html/t]))
 
 (provide/configurable-contract
  [name->path
-   ([max   (->* (pathable-string/c) (#:kind (or/c 'html pathable-string/c #f)) path?)]
-    [types (->* (string?) (#:kind string?) path?)])]
+  ([max   (->* (pathable-string/c) (#:kind (or/c 'html pathable-string/c #f)) path?)]
+   [types (->* (string?) (#:kind string?) path?)])]
 
-  [write
-   ([max   (-> balanced-account/c (-> void?))]
-    [types (-> account/c (-> void?))])]
+ [write
+  ([max   (-> balanced-account/c (-> void?))]
+   [types (-> account/c (-> void?))])]
 
-  [update
-   ([max   (-> account/c my-date/c account/c)]
-    [types (-> account/c my-date/c account/c)])]
+ [update
+  ([max   (-> account/c my-date/c account/c)]
+   [types (-> account/c my-date/c account/c)])]
 
-  [monthly-deductions
-   ([max   (-> account/c my-date/c void?)]
-    [types (-> account/c my-date/c void?)])]
+ [monthly-deductions
+  ([max   (-> account/c my-date/c void?)]
+   [types (-> account/c my-date/c void?)])]
 
-  [move-forward
-   ([max   (-> account/c my-date/c void?)]
-    [types (-> account/c my-date/c void?)])]
+ [move-forward
+  ([max   (-> account/c my-date/c void?)]
+   [types (-> account/c my-date/c void?)])]
 
-  [new-account/2
-   ([max (-> exit/c pathable-string/c (action/c account/c))]
-    [types (-> procedure? string? (action/c account/c))])]
+ [new-account/2
+  ([max (-> exit/c pathable-string/c (action/c account/c))]
+   [types (-> procedure? string? (action/c account/c))])]
 
-  [deposit
-   ;; consumes command-line arguments to deposit amount
-   ([max (arrow*-with-exercise (list balanced-account/c my-date/c string-amount/c) (listof string?) (action/c account/c))]
-    [types (->* (account/c my-date/c string?) () #:rest (listof string?) (action/c account/c))])]
+ [deposit
+  ;; consumes command-line arguments to deposit amount
+  ([max (arrow*-with-exercise (list balanced-account/c my-date/c string-amount/c) (listof string?) (action/c account/c))]
+   [types (->* (account/c my-date/c string?) () #:rest (listof string?) (action/c account/c))])]
 
-  [withdraw
-   ;; consumes commad-line arguments to withdraw amount
-   ([max (arrow*-with-exercise (list balanced-account/c my-date/c string-amount/c) (listof string?) (action/c account/c))]
-    [types (->* (account/c my-date/c string?) () #:rest (listof string?) (action/c account/c))])]
+ [withdraw
+  ;; consumes commad-line arguments to withdraw amount
+  ([max (arrow*-with-exercise (list balanced-account/c my-date/c string-amount/c) (listof string?) (action/c account/c))]
+   [types (->* (account/c my-date/c string?) () #:rest (listof string?) (action/c account/c))])]
 
-  [write-check
-   ;; consumes commad-line arguments to record a check at amount
-   ([max (arrow*-with-exercise (list balanced-account/c my-date/c string-amount/c) (listof string?) (action/c account/c))]
-    [types (->* (account/c my-date/c string?) () #:rest (listof string?) (action/c account/c))])]
+ [write-check
+  ;; consumes commad-line arguments to record a check at amount
+  ([max (arrow*-with-exercise (list balanced-account/c my-date/c string-amount/c) (listof string?) (action/c account/c))]
+   [types (->* (account/c my-date/c string?) () #:rest (listof string?) (action/c account/c))])]
 
-  [create-check
-   ;; consumes commad-line arguments to record a check at amount
-   ([max (-> account/c string? (action/c string?))]
-    [types (-> account/c string? (action/c string?))])]
+ [create-check
+  ;; consumes commad-line arguments to record a check at amount
+  ([max (-> account/c string? (action/c string?))]
+   [types (-> account/c string? (action/c string?))])]
 
-  [show-balance
-   ([max (arrow*-with-exercise (list account/c my-date/c) (listof any/c) (action/c amount?))]
-    [types (->* (account/c my-date/c) () #:rest any/c (action/c amount?))])]
+ [show-balance
+  ([max (arrow*-with-exercise (list account/c my-date/c) (listof any/c) (action/c amount?))]
+   [types (->* (account/c my-date/c) () #:rest any/c (action/c amount?))])]
 
-  [to-html
-   ([max (arrow*-with-exercise (list account/c my-date/c) (listof any/c) (action/c any/c))]
-    [types (->* (account/c my-date/c) () #:rest any/c (action/c any/c))])])
+ [to-html
+  ([max (arrow*-with-exercise (list account/c my-date/c)
+                                      #:optional-kws (list (cons '#:open string?))
+                                      (listof any/c)
+                                      (action/c any/c))]
+   [types (->* (account/c my-date/c) () #:rest any/c (action/c any/c))])])
 
 ;; ---------------------------------------------------------------------------------------------------
 (require "date.rkt")
@@ -83,8 +86,6 @@
 (require (only-in xml xexpr->xml display-xml/content))
 
 (module+ test
-  (require (submod ".."))
-  (require (submod "file-io.rkt" examples))
   (require rackunit)
   (current-seconds/maybe-fake (thunk 1784630918)))
 
@@ -115,12 +116,17 @@
 (module+ test
   (check-equal? (name->path "name") (build-path ".name.act"))
   (check-equal? (name->path "n" #:kind "h") (build-path "n.h"))
+
+  (define [checking0 (first-check-no 0)]
+    (account "checking" '() 0 (today) '() first-check-no '()))
+
+  (define checking     [checking0])
   
-  (let ([file-name (name->path (account-name checking))])
-    (dynamic-wind
-     void
-     (λ () (check-true (void? [(write checking)]) "dumb check"))
-     (λ () (delete-file file-name)))))
+  (check-true (let ([file-name (name->path (account-name checking))])
+                (dynamic-wind
+                 void
+                 (λ () (void? [(write checking)]))
+                 (λ () (delete-file file-name)))) "dumb check"))
 
 
 ;                       
@@ -272,13 +278,27 @@
   (set-account-balance! account balance))
 
 (module+ test
-  (let () ;; test update
-    (define Acopied  (struct-copy account A+100chk))
-    (define nextdate '(2026 11 4))
-    (define exp (account "checking" '() 100  nextdate (account-recents A+100chk) 0 '[]))
-    (define imperative-result (update Acopied nextdate))
-    (check-equal? imperative-result exp "update: check return")
-    (check-equal? Acopied exp "update: check effect")))
+  
+  (define 100purpose "one deposit")
+  (define 50purpose  "one withdrawal")
+  (define 25purpose  "one check written")  
+
+  (define (one-recent-plus-100 A (d "100.00") (msg 100purpose))
+    (match A
+      [(list name recents balance date history)
+       (define dw (list (align msg) '(2026 10 4) d))
+       (list name (cons dw recents) balance date history)]))
+  
+  (define (Achecking0 (x 0))
+    (account->A (checking0 x)))
+  (define A+100        (one-recent-plus-100 (Achecking0)))
+  (define A+100chk     (A->account A+100 0))
+  (define Acopied  (struct-copy account A+100chk))
+  (define nextdate '(2026 11 4))
+  (define exp (account "checking" '() 100  nextdate (account-recents A+100chk) 0 '[]))
+  (define imperative-result (update Acopied nextdate))
+  (check-equal? imperative-result exp "update: check return")
+  (check-equal? Acopied exp "update: check effect"))
 
 
   
@@ -354,51 +374,72 @@
 (module+ test ;; new account
   (define TTT "ttt")
 
-  (dynamic-wind
-   (λ ()
-     (define a (run-new-account/2 TTT))
-     (check-equal? (run show-balance a (today)) 0)
-     (check-equal? (with-output-to-string (λ () [(second (show-balance a (today)))]))
-                   "Current balance: 0.00\n"))
+  (check-match (dynamic-wind
+                (λ ()
+                  (define a (run-new-account/2 TTT))
+                  (check-equal? (run show-balance a (today)) 0)
+                  (check-equal? (with-output-to-string (λ () [(second (show-balance a (today)))]))
+                                "Current balance: 0.00\n"))
 
-   (λ ()
-     ;; re-create to trigger failure
-     (check-match (with-output-to-string (λ () (check-equal? (run-new-account/2 TTT) 1)))
-                  (pregexp ALREADY-EXISTS)))
+                (λ ()
+                  ;; re-create to trigger failure
+                  (with-output-to-string (λ () (check-equal? (run-new-account/2 TTT) 1))))
    
-   (λ ()
-     (delete-file (name->path TTT)))))
+                (λ ()
+                  (delete-file (name->path TTT))))
+               
+               (pregexp ALREADY-EXISTS)))
 ;; ---------------------------------------------------------------------------------------------------
 (module+ test ;; testing deposits, withdrawals, and check writing
   (define 2day '(2026 10 4))
 
-  (check-equal? (run deposit (struct-copy account Achk) 2day "100" 100purpose) A+100chk)
-  (check-equal? (run withdraw (struct-copy account A+100chk) 2day "50" 50purpose) A+100-50chk)
-  (let ([a (struct-copy account A+100+25chk)])
-    ;; the effect is delayed until `main` allows it
-    (set-account-check-no! a 0)
-    (check-equal? (run write-check (struct-copy account A+100chk) 2day "25" 25purpose) a)))
+  (define A            (account->A checking))
+  (define Achk         (A->account A 0))
+
+  (check-equal? (run deposit (struct-copy account Achk) 2day "100.00" 100purpose) A+100chk)
+
+  
+  (define (one-recent-minus-100 A)
+    (match A
+      [(list name recents balance date history)
+       (define dw (list (align 50purpose) '(2026 10 4) "-50.00"))
+       (list name (cons dw recents) balance date history)]))
+  
+  (define A+100-50     (one-recent-minus-100 (one-recent-plus-100 (Achecking0))))
+  (define A+100-50chk  (A->account A+100-50 0))
+  
+  (check-equal? (run withdraw (struct-copy account A+100chk) 2day "50.00" 50purpose) A+100-50chk)
+  (define 1-25purpose  (~a (add1 (account-check-no A+100chk)) " " 25purpose
+                           ;; the next line cheats: 30 comes from actions.rkt
+                           #:max-width 30 #:min-width 30 #:left-pad-string " "))
+  (define A+100+25    (one-recent-plus-100 (one-recent-plus-100 (Achecking0 1)) "-25.00" 1-25purpose))
+  (define A+100+25chk  (A->account A+100+25 1))
+
+  (define a1 (struct-copy account A+100+25chk))
+  ;; the effect is delayed until `main` allows it
+  (set-account-check-no! a1 0)
+  (check-equal? (run write-check (struct-copy account A+100chk) 2day "25.00" 25purpose) a1))
                 
 
 ;; ---------------------------------------------------------------------------------------------------
 (module+ test ;; check that it creates the account file and prints confirmation message to STDOUT 
-  (check-match (run-for-effect write-check (struct-copy account A+100chk) 2day "25" 25purpose)
+  (check-match (run-for-effect write-check (struct-copy account A+100chk) 2day "25.00" 25purpose)
                (pregexp "Check No.")))
 ;; ---------------------------------------------------------------------------------------------------
-(module+ test ;; check that it creates the HTML file 
-  (let* ((a (struct-copy account A+100chk))
-         (f (name->path (account-name a) #:kind "html")))
-    (check-equal? (run-for-effect (λ x (apply to-html/t #:open "ls" x)) a 2day #:file-to-be-created f)
-                  (~a (path->string f) "\n")))
+(module+ test ;; check that it creates the HTML file
+  (define a2 (struct-copy account A+100chk))
+  (define f1 (name->path (account-name a2) #:kind "html"))
+  (check-equal? (run-for-effect (λ x (apply to-html #:open "ls" x)) a2 2day #:file-to-be-created f1)
+                (~a (path->string f1) "\n"))
 
-  (let ([a (struct-copy account A+100chk)])
-    #;(check-exn #px"amount expected" (λ () (run write-check a 2day "-1.00" 25purpose)))
-    (check-equal? a A+100chk "the account remains unmodified due to bad amount")))
+  (define a3 (struct-copy account A+100chk))
+  #;(check-exn #px"amount expected" (λ () (run write-check a 2day "-1.00" 25purpose)))
+  (check-equal? a3 A+100chk "the account remains unmodified due to bad amount"))
 
 ;; ---------------------------------------------------------------------------------------------------
 #;(module+ test ;; error checking
-  (check-exn #px"amount expected"
-             (λ () (run deposit (struct-copy account Achk) 2day "1h" "6" 100purpose))))
+    (check-exn #px"amount expected"
+               (λ () (run deposit (struct-copy account Achk) 2day "1h" "6" 100purpose))))
 
 ;; ---------------------------------------------------------------------------------------------------
 (module+ test ;; tests for balance

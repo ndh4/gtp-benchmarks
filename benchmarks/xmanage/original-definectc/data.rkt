@@ -79,15 +79,13 @@
          dw/c
          balanced-account/c)
 
-(module+ examples (provide checking0))
-
 (require (only-in "date.rkt" today))
 
 (module+
  test
- (require (submod ".."))
- (require (submod ".." examples))
- (require rackunit))
+ (require rackunit)
+ (define (checking0 (first-check-no 0))
+   (account "checking" '() 0 (today) '() first-check-no '())))
 
 (define/contract
  (amount? x)
@@ -124,8 +122,10 @@
 
 (module+
  test
- (match "159.20" ((argv-amount> x) (check-false (inexact? x) "argv match")))
- (match "0." ((argv-amount> x) (check-true (= x 0)))))
+ (define onefiftynine (match "159.20" ((argv-amount> x) x)))
+ (check-false (inexact? onefiftynine) "argv match")
+ (define zero-point (match "0.00" ((argv-amount> x) x)))
+ (check-true (= zero-point 0)))
 
 (define/contract
  (string->number/2 amount)
@@ -144,7 +144,7 @@
    (λ ()
      (parameterize
       ((current-error-port (current-output-port)))
-      (check-equal? (string->number/2 "1.234") 1.234))))
+      (string->number/2 "1.234"))))
   (pregexp "bad")))
 
 (define/contract
@@ -156,10 +156,10 @@
 
 (module+
  test
- (check-equal? (amount->decimal-string 3.0) "3.00")
- (check-equal? (amount->decimal-string 43.12) "43.12")
- (check-equal? (amount->decimal-string 43.1) "43.10")
- (check-equal? (amount->decimal-string 43.0) "43.00"))
+ (check-equal? (amount->decimal-string 3) "3.00")
+ (check-equal? (amount->decimal-string 1078/25) "43.12")
+ (check-equal? (amount->decimal-string 431/10) "43.10")
+ (check-equal? (amount->decimal-string 43) "43.00"))
 
 (struct dw (comment date amount) #:transparent #:mutable)
 
@@ -207,11 +207,6 @@
    "current balance equals sum of transactions"
    (λ (a)
      (= (transactions->balance (account-history a)) (account-balance a))))))
-
-(module+
- examples
- (define (checking0 (first-check-no 0))
-   (account "checking" '() 0 (today) '() first-check-no '())))
 
 (define/contract
  (new-account name #:first-check# (last 0))

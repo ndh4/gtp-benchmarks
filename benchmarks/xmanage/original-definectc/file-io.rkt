@@ -27,7 +27,7 @@
           pathable-string/c
           balanced-account/c))
 
-(require (only-in "date.rkt" my-date?))
+(require (only-in "date.rkt" my-date? today))
 
 (require (only-in
           "data.rkt"
@@ -73,19 +73,14 @@
 (module+ examples (provide (all-defined-out)))
 
 (module+
- examples
- (require (submod "data.rkt" examples))
- (provide (all-defined-out))
- (current-seconds/maybe-fake (thunk 1784630918)))
+ test
+ (require rackunit)
+ (current-seconds/maybe-fake (thunk 1784630918))
+ (define (checking0 (first-check-no 0))
+   (account "checking" '() 0 (today) '() first-check-no '())))
 
 (module+
  test
- (require (submod ".." examples))
- (require (submod ".."))
- (require rackunit))
-
-(module+
- examples
  (define 100purpose "one deposit")
  (define 50purpose "one withdrawal")
  (define 25purpose "one check written")
@@ -166,16 +161,15 @@
  (A->account x last-check# (special '()))
  (configurable-ctc
   (types
-   (->
-    (list/c string? (listof raw-dw/tc) string? my-date/c (listof raw-dw/tc))
-    (listof (list/c string? amount/c))
-    natural-number/c
+   (->*
+    ((list/c string? (listof raw-dw/tc) string? my-date/c (listof raw-dw/tc))
+     natural-number/c)
+    ((listof (list/c string? amount/c)))
     account/c))
   (max
-   (->
-    balanced-A/c
-    natural-number/c
-    (listof (list/c string? amount/c))
+   (->*
+    (balanced-A/c natural-number/c)
+    ((listof (list/c string? amount/c)))
     balanced-account/c)))
  (parameterize
   ((read-decimal-as-inexact #f))

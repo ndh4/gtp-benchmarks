@@ -5,17 +5,17 @@
 
 (require (only-in "date.rkt" my-date/c current-seconds/maybe-fake))
 (require (only-in "data.rkt" account/c account? account account-name
-                             account-history account-balance
-                             account-recents account-balance-date
-                             account-check-no account-special
-                             amount/c string-amount/c amount>
-                             dw/c dw dw-comment dw-date dw-amount
-                             pathable-string/c balanced-account/c))
+                  account-history account-balance
+                  account-recents account-balance-date
+                  account-check-no account-special
+                  amount/c string-amount/c amount>
+                  dw/c dw dw-comment dw-date dw-amount
+                  pathable-string/c balanced-account/c))
 
-(require/configurable-contract "date.rkt" my-date?)
+(require/configurable-contract "date.rkt" my-date? today)
 (require/configurable-contract "data.rkt" transactions->balance
-       amount? amount->decimal-string string->number/2
-       align)
+                               amount? amount->decimal-string string->number/2
+                               align)
 
 ;; i/o format and functions for reading/writing accounts
 
@@ -34,54 +34,49 @@
                (string->number/2 (third a)))))))
 
 (provide/configurable-contract
-  [account-reader
-   ([types (-> any/c)]
-    [max (->i () #:pre () (not (eof-object? (peek-char (current-input-port))))
-              [_ any/c])])]
+ [account-reader
+  ([types (-> any/c)]
+   [max (->i () #:pre () (not (eof-object? (peek-char (current-input-port))))
+             [_ any/c])])]
   
-  [account-writer
-   ([types (-> account/c void?)]
-    [max (-> balanced-account/c void?)])]
+ [account-writer
+  ([types (-> account/c void?)]
+   [max (-> balanced-account/c void?)])]
 
-  [A->account
-   ([types (-> (list/c string? (listof raw-dw/tc) string? my-date/c (listof raw-dw/tc)) (listof (list/c string? amount/c)) natural-number/c account/c)]
-    [max   (-> balanced-A/c natural-number/c (listof (list/c string? amount/c)) balanced-account/c)])]
+ [A->account
+  ([types (->* ((list/c string? (listof raw-dw/tc) string? my-date/c (listof raw-dw/tc)) natural-number/c) ((listof (list/c string? amount/c))) account/c)]
+   [max   (->* (balanced-A/c natural-number/c) ((listof (list/c string? amount/c))) balanced-account/c)])]
 
-  [special>
-   ([max   (-> (or/c (not/c list?) (listof (list/c string? (or/c amount/c string-amount/c)))) (listof (list/c string? amount/c)))]
-    [types (-> any/c (listof (list/c string? amount/c)))])]
+ [special>
+  ([max   (-> (or/c (not/c list?) (listof (list/c string? (or/c amount/c string-amount/c)))) (listof (list/c string? amount/c)))]
+   [types (-> any/c (listof (list/c string? amount/c)))])]
 
-  [list*->dw
-   ([types (-> (listof raw-dw/tc) (listof dw/c))]
-    [max   (-> (listof raw-dw/c) (listof dw/c))])]
+ [list*->dw
+  ([types (-> (listof raw-dw/tc) (listof dw/c))]
+   [max   (-> (listof raw-dw/c) (listof dw/c))])]
 
-  [list->dw
-   ([types (-> raw-dw/tc dw/c)]
-    [max   (-> raw-dw/c dw/c)])]
+ [list->dw
+  ([types (-> raw-dw/tc dw/c)]
+   [max   (-> raw-dw/c dw/c)])]
 
-  [dw->list
-   ([types (-> dw/c raw-dw/tc)]
-    [max   (-> dw/c raw-dw/c)])]
+ [dw->list
+  ([types (-> dw/c raw-dw/tc)]
+   [max   (-> dw/c raw-dw/c)])]
 
-  [account->A
-   ([types (-> account/c (list/c string? (listof raw-dw/tc) string? my-date/c (listof raw-dw/tc)))]
-    [max   (-> account/c (list/c pathable-string/c (listof raw-dw/c) string-amount/c my-date/c (listof raw-dw/c)))])])
+ [account->A
+  ([types (-> account/c (list/c string? (listof raw-dw/tc) string? my-date/c (listof raw-dw/tc)))]
+   [max   (-> account/c (list/c pathable-string/c (listof raw-dw/c) string-amount/c my-date/c (listof raw-dw/c)))])])
 
 (module+ examples
   (provide (all-defined-out)))
 
 ;; -------------------------------------------------------------------------------------------------
 
-
-(module+ examples
-  (require (submod "data.rkt" examples))
-  (provide (all-defined-out))
-  (current-seconds/maybe-fake (thunk 1784630918)))
-
 (module+ test
-  (require (submod ".." examples))
-  (require (submod ".."))
-  (require rackunit))
+  (require rackunit)
+  (current-seconds/maybe-fake (thunk 1784630918))
+  (define [checking0 (first-check-no 0)]
+    (account "checking" '() 0 (today) '() first-check-no '())))
 
 ;                                            
 ;      ;;                                    
@@ -101,7 +96,7 @@
 #; {external A      = [String [DWList ...] Amount Date [DWList ...]] Natural}
 #; {external DWList = [String Date (U AmountAsString Amount)]}
 
-(module+ examples
+(module+ test
   (define 100purpose "one deposit")
   (define 50purpose  "one withdrawal")
   (define 25purpose  "one check written")  
@@ -274,9 +269,9 @@
   (check-equal? (account->A (A->account A+100-50 0)) A+100-50 "plus"))
 
 #;(module+ test ;; error cases
-  (check-exn #px"A expression expected" (λ () (A->account "hell" 0)))
-  (check-exn #px"list" (λ () (A->account '("checking" "hey" 100 '(2026 10 4) '()) 0)))
-  (check-exn #px"DWList" (λ () (A->account '("checking" '("hey") 100 '(2026 10 4) '()) 0))))
+    (check-exn #px"A expression expected" (λ () (A->account "hell" 0)))
+    (check-exn #px"list" (λ () (A->account '("checking" "hey" 100 '(2026 10 4) '()) 0)))
+    (check-exn #px"DWList" (λ () (A->account '("checking" '("hey") 100 '(2026 10 4) '()) 0))))
 
 (module+ test ;; basic round-trip I/O tests
   (define A+100-50-file

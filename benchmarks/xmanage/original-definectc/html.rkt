@@ -6,8 +6,6 @@
 
 (define/ctc-helper attribute? (list/c symbol? string?))
 
-(define/ctc-helper sa? (list/c (listof attribute?) string?))
-
 (define/ctc-helper
  my-xexpr/c
  (flat-named-contract
@@ -42,6 +40,8 @@
              `((,(random-sym) ,(random-str)))
              (build-list (random 2) (lambda (_) (generate (sub1 f))))))))))
     (lambda () (generate fuel)))))
+
+(define/ctc-helper sa? (list/c (listof attribute?) (or/c string? my-xexpr/c)))
 
 (define/ctc-helper
  (html-element/c name)
@@ -90,11 +90,7 @@
 
 (require "data.rkt")
 
-(module+
- test
- (require (submod ".."))
- (require (submod "file-io.rkt" examples))
- (require rackunit))
+(module+ test (require rackunit))
 
 (define CHECKMARK "resources/check-mark.png")
 
@@ -325,17 +321,10 @@
   (max (list/c 'img (listof (list/c symbol? string?)))))
  `(img ((src ,CHECKMARK) (width "22") (alt "yes"))))
 
-(define/contract
- ((make-td where) content (w #f))
- (configurable-ctc
-  (types (-> (or/c 'left 'center 'right) (->* (any/c) (any/c) list?)))
-  (max
-   (->
-    (or/c 'left 'center 'right)
-    (->* (any/c) (any/c) (cons/c (cons/c attribute? list?) list?)))))
- (if (boolean? w)
-   `(((align ,(~a where))) ,content)
-   `(((align ,(~a where)) (width ,(~a w))) ,content)))
+(define ((make-td where) content (w #f))
+  (if (boolean? w)
+    `(((align ,(~a where))) ,content)
+    `(((align ,(~a where)) (width ,(~a w))) ,content)))
 
 (define/contract
  td-left
@@ -406,6 +395,9 @@
        ((border "0") (cellpadding "0") (cellspacing "0"))
        ,(headers)
        ,@(assemble-separators "date" "b"))))))
+ (define (checking0 (first-check-no 0))
+   (account "checking" '() 0 (today) '() first-check-no '()))
+ (define checking (checking0))
  (check-equal?
   (account-to-html checking)
   `(html
