@@ -9,7 +9,7 @@
 ;; the basic data representation of an account
 
 (define/ctc-helper (generate-amount-string fuel)
-  (define max-int (expt 10 fuel))
+  (define max-int (min (expt 10 fuel) 4294967087))
 
   (thunk
    (define int-part (if (zero? (random 2)) "" (number->string (random max-int))))
