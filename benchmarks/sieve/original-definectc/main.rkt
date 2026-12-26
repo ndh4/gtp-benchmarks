@@ -7,6 +7,7 @@
          (only-in
           "streams.rkt"
           simple-stream
+          simple-stream-first
           simple-stream/c
           simple-streamof
           simple-stream/dc
@@ -14,7 +15,6 @@
 
 (require (only-in
           "streams.rkt"
-          simple-stream-first
           simple-stream-take
           simple-stream-get
           simple-stream-unfold

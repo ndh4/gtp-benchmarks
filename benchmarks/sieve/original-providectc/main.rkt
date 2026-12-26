@@ -6,11 +6,12 @@
          "../../../ctcs/configurable.rkt"
          (only-in "streams.rkt"
                   simple-stream
+                  simple-stream-first
                   simple-stream/c
                   simple-streamof
                   simple-stream/dc
                   simple-stream/dc*))
-(require/configurable-contract "streams.rkt" simple-stream-first simple-stream-take simple-stream-get simple-stream-unfold make-simple-stream )
+(require/configurable-contract "streams.rkt" simple-stream-take simple-stream-get simple-stream-unfold make-simple-stream )
 
 ;;--------------------------------------------------------------------------------------------------
 
