@@ -221,7 +221,15 @@
 
 
 (module+ test
- (require "cell.rkt")
+ (require (only-in "cell.rkt"
+                   wall%
+                   other-vertical-door%
+                   other-horizontal-door%
+                   pillar%
+                   empty-cell%
+                   cell%
+                   vertical-door%
+                   horizontal-door%))
  (require rackunit)
 
  (check-equal? (left (vector 3 3)) (vector 3 2))
